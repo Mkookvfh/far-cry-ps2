@@ -303,8 +303,6 @@ int main(void)
 
         fps_frames++;
 
-
-
         if (fps_frames >= 30) {
             float elapsed = bi_time_seconds(fps_window_start, now);
             if (elapsed > 0.0001f) {
