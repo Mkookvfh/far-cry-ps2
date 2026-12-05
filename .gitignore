@@ -1,0 +1,12 @@
+# PS2 build outputs
+*.o
+*.elf
+*.iso
+*.a
+
+# Local build directory (ISO staging, prototype binary)
+build/
+
+# Editor / OS files
+.DS_Store
+*.swp

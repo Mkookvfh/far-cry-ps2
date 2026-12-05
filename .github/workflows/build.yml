@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  build-ps2:
+  build-elf:
     name: Build PS2 ELF
     runs-on: ubuntu-latest
     container:
@@ -19,16 +19,56 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
       - name: Install build utility
         run: apk add --no-cache make
-      - name: Build with PS2SDK
+
+      - name: Check PS2SDK
+        run: make check-sdk
+
+      - name: Build
         run: |
-          test -n "$PS2SDK"
           make clean
           make
+
+      - name: Verify ELF
+        run: |
+          test -f blood-island.elf
+          mips64r5900el-ps2-elf-readelf -h blood-island.elf | head -20
+          mips64r5900el-ps2-elf-size blood-island.elf
+          ls -lh blood-island.elf
+
       - name: Upload ELF artifact
         uses: actions/upload-artifact@v4
         with:
-          name: far-cry-ps2-elf
-          path: far-cry-ps2.elf
+          name: blood-island-elf
+          path: blood-island.elf
+          if-no-files-found: error
+
+  build-iso:
+    name: Package PS2 ISO
+    needs: build-elf
+    runs-on: ubuntu-latest
+    container:
+      image: ps2dev/ps2dev:latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install make and ISO tool
+        run: |
+          apk add --no-cache make
+          apk add --no-cache xorriso || apk add --no-cache cdrtools
+
+      - name: Build ELF
+        run: make
+
+      - name: Build ISO
+        run: make iso
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: blood-island-iso
+          path: build/blood-island.iso
           if-no-files-found: error
