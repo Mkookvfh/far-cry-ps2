@@ -8,6 +8,7 @@ typedef enum {
     BI_ENEMY_STATE_IDLE = 0,
     BI_ENEMY_STATE_ALERT,
     BI_ENEMY_STATE_CHASE,
+    BI_ENEMY_STATE_SEARCH,
     BI_ENEMY_STATE_DEAD
 } BiEnemyState;
 
@@ -24,6 +25,11 @@ typedef struct {
     float anchor_x, anchor_z;
     float patrol_radius;
     float patrol_angle;
+    /* AI detection */
+    float last_player_x, last_player_z;
+    float alert_timer;
+    float search_timer;
+    float hearing_radius;
 } BiEnemy;
 
 typedef struct {

@@ -4,10 +4,13 @@
 #include "bi_terrain.h"
 
 #define BI_ENEMY_DEFAULT_HP 50.0f
-#define BI_ENEMY_DEFAULT_DETECT 120.0f
+#define BI_ENEMY_DEFAULT_DETECT 110.0f
 #define BI_ENEMY_DEFAULT_ATTACK 18.0f
-#define BI_ENEMY_DEFAULT_SPEED 1.1f
-#define BI_ENEMY_PATROL_SPEED 0.6f
+#define BI_ENEMY_DEFAULT_SPEED 1.3f
+#define BI_ENEMY_PATROL_SPEED 0.7f
+#define BI_ENEMY_ALERT_TIME 0.6f
+#define BI_ENEMY_SEARCH_TIME 2.5f
+#define BI_ENEMY_HEARING 60.0f
 
 void bi_enemy_init(BiEnemySystem *es)
 {
@@ -24,7 +27,6 @@ void bi_enemy_spawn(BiEnemySystem *es, float x, float z, float hp)
     if (es->count >= BI_MAX_ENEMIES) {
         return;
     }
-    /* find free slot */
     for (i = 0; i < BI_MAX_ENEMIES; i++) {
         if (!es->enemies[i].alive) {
             BiEnemy *e = &es->enemies[i];
@@ -42,10 +44,24 @@ void bi_enemy_spawn(BiEnemySystem *es, float x, float z, float hp)
             e->anchor_z = z;
             e->patrol_radius = 40.0f;
             e->patrol_angle = (float)i * 1.3f;
+            e->last_player_x = x;
+            e->last_player_z = z;
+            e->alert_timer = 0.0f;
+            e->search_timer = 0.0f;
+            e->hearing_radius = BI_ENEMY_HEARING;
             es->count++;
             return;
         }
     }
+}
+
+/* Line of sight: distance-based, ignoring terrain occlusion (cheap). */
+static int enemy_can_see(const BiEnemy *e, float px, float pz)
+{
+    float dx = px - e->x;
+    float dz = pz - e->z;
+    float dist = sqrtf(dx * dx + dz * dz);
+    return dist <= e->detect_radius;
 }
 
 void bi_enemy_update(BiEnemySystem *es, float dt, float player_x, float player_y,
@@ -62,14 +78,49 @@ void bi_enemy_update(BiEnemySystem *es, float dt, float player_x, float player_y
         dz = player_z - e->z;
         dist = sqrtf(dx * dx + dz * dz);
 
-        /* state transitions */
-        if (e->state != BI_ENEMY_STATE_DEAD) {
-            if (dist <= e->detect_radius) {
+        /* hearing: noise from sprinting handled by caller? Use proximity */
+        if (dist <= e->hearing_radius && e->state == BI_ENEMY_STATE_IDLE) {
+            e->state = BI_ENEMY_STATE_ALERT;
+            e->alert_timer = BI_ENEMY_ALERT_TIME;
+            e->last_player_x = player_x;
+            e->last_player_z = player_z;
+        }
+
+        if (e->state == BI_ENEMY_STATE_IDLE) {
+            if (enemy_can_see(e, player_x, player_z)) {
+                e->state = BI_ENEMY_STATE_ALERT;
+                e->alert_timer = BI_ENEMY_ALERT_TIME;
+                e->last_player_x = player_x;
+                e->last_player_z = player_z;
+            }
+        } else if (e->state == BI_ENEMY_STATE_ALERT) {
+            e->alert_timer -= dt;
+            e->last_player_x = player_x;
+            e->last_player_z = player_z;
+            if (e->alert_timer <= 0.0f) {
                 e->state = BI_ENEMY_STATE_CHASE;
-            } else if (e->state == BI_ENEMY_STATE_CHASE) {
+            }
+            if (!enemy_can_see(e, player_x, player_z)) {
+                e->state = BI_ENEMY_STATE_SEARCH;
+                e->search_timer = BI_ENEMY_SEARCH_TIME;
+            }
+        } else if (e->state == BI_ENEMY_STATE_CHASE) {
+            e->last_player_x = player_x;
+            e->last_player_z = player_z;
+            if (!enemy_can_see(e, player_x, player_z)) {
+                e->state = BI_ENEMY_STATE_SEARCH;
+                e->search_timer = BI_ENEMY_SEARCH_TIME;
+            }
+        } else if (e->state == BI_ENEMY_STATE_SEARCH) {
+            e->search_timer -= dt;
+            if (enemy_can_see(e, player_x, player_z)) {
+                e->state = BI_ENEMY_STATE_ALERT;
+                e->alert_timer = BI_ENEMY_ALERT_TIME;
+            } else if (e->search_timer <= 0.0f) {
                 e->state = BI_ENEMY_STATE_IDLE;
             }
         }
+
         if (e->hp <= 0.0f) {
             e->alive = 0;
             e->state = BI_ENEMY_STATE_DEAD;
@@ -84,8 +135,15 @@ void bi_enemy_update(BiEnemySystem *es, float dt, float player_x, float player_y
                 e->x += nx * e->speed;
                 e->z += nz * e->speed;
             }
+        } else if (e->state == BI_ENEMY_STATE_SEARCH) {
+            float sdx = e->last_player_x - e->x;
+            float sdz = e->last_player_z - e->z;
+            float sdist = sqrtf(sdx * sdx + sdz * sdz);
+            if (sdist > 2.0f) {
+                e->x += (sdx / sdist) * e->speed * 0.7f;
+                e->z += (sdz / sdist) * e->speed * 0.7f;
+            }
         } else {
-            /* patrol around anchor */
             e->patrol_angle += BI_ENEMY_PATROL_SPEED * dt;
             e->x = e->anchor_x + cosf(e->patrol_angle) * e->patrol_radius * 0.5f;
             e->z = e->anchor_z + sinf(e->patrol_angle) * e->patrol_radius * 0.5f;
@@ -104,6 +162,8 @@ int bi_enemy_damage(BiEnemySystem *es, int index, float amount)
         return 0;
     }
     es->enemies[index].hp -= amount;
+    /* alert nearby? simple: damage makes chase */
+    es->enemies[index].state = BI_ENEMY_STATE_CHASE;
     if (es->enemies[index].hp <= 0.0f) {
         es->enemies[index].hp = 0.0f;
         es->enemies[index].alive = 0;

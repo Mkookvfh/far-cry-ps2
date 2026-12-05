@@ -14,6 +14,7 @@
 #include "bi_weapon.h"
 #include "bi_bullet.h"
 #include "bi_enemy.h"
+#include "bi_npc.h"
 
 #define BI_FRAME_DT (1.0f / 60.0f)
 #define BI_PI 3.14159265358979323846f
@@ -101,6 +102,7 @@ int main(void)
     BiWeapon weapon;
     BiBulletSystem bullets;
     BiEnemySystem enemies;
+    BiNpcSystem npcs;
     u32 boot_ticks;
     u32 fps_window_start;
     unsigned int fps_frames = 0;
@@ -126,6 +128,9 @@ int main(void)
     bi_bullet_init(&bullets);
     bi_enemy_init(&enemies);
     spawn_default_enemies(&enemies);
+    bi_npc_init(&npcs);
+    bi_npc_spawn(&npcs, 260.0f, 200.0f, "Villager");
+    bi_npc_spawn(&npcs, 380.0f, 260.0f, "Guard");
 
     stats.fps = 0.0f;
     stats.uptime_seconds = 0.0f;
@@ -153,6 +158,7 @@ int main(void)
         bi_bullet_update(&bullets, BI_FRAME_DT);
         bullet_enemy_collisions(&bullets, &enemies);
         bi_enemy_update(&enemies, BI_FRAME_DT, player.x, player.y, player.z);
+        bi_npc_update(&npcs, BI_FRAME_DT, player.x, player.z);
         enemy_damage_player(&player, &enemies);
 
         stats.player_x = player.x;
@@ -174,6 +180,17 @@ int main(void)
             if (bi_render_project(&player, e->x, e->y, e->z, &sx, &sy, NULL)) {
                 unsigned char r = (e->state == BI_ENEMY_STATE_CHASE) ? 220 : 180;
                 bi_gfx_rect(&gfx, sx - 4, sy - 12, sx + 4, sy, r, 40, 40);
+            }
+        }
+        /* draw npcs */
+        for (i = 0; i < BI_MAX_NPCS; i++) {
+            BiNpc *n = &npcs.npcs[i];
+            int sx, sy;
+            if (!n->alive) {
+                continue;
+            }
+            if (bi_render_project(&player, n->x, n->y, n->z, &sx, &sy, NULL)) {
+                bi_gfx_rect(&gfx, sx - 3, sy - 10, sx + 3, sy, 60, 120, 220);
             }
         }
         /* draw bullets */

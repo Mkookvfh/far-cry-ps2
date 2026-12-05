@@ -24,7 +24,8 @@ EE_OBJS = \
 	src/render/bi_render.o \
 	src/weapons/bi_weapon.o \
 	src/combat/bi_bullet.o \
-	src/ai/bi_enemy.o
+	src/ai/bi_enemy.o \
+	src/ai/bi_npc.o
 
 EE_INCS := -Iinclude -Isrc/core -Isrc/ui -Isrc/camera -Isrc/player -Isrc/world -Isrc/render -Isrc/weapons -Isrc/combat -Isrc/ai
 EE_LIBS = -lpad -ldraw -lgraph -ldma -lpacket -lkernel -lm
