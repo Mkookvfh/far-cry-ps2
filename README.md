@@ -162,17 +162,53 @@ make iso
 
 ## 6. การทดสอบบน PCSX2
 
-1. เปิด PCSX2 → `System > Boot ISO` แล้วเลือก `build/blood-island.iso`
-   (หรือ `File > Run ELF` แล้วเลือก `blood-island.elf` ก็ได้)
-2. ต้องตั้ง **BIOS** ของเครื่องจริงก่อน (PCSX2 ต้องใช้ BIOS ที่ผู้ใช้มีสิทธิ์เอง)
-3. ถ้าจอขึ้นหน้าจอ Foundation = ผ่าน
-4. ดู log ที่ `View > Log` จะเห็นข้อความ:
+### เตรียม
+
+1. ติดตั้ง PCSX2 (แนะนำรุ่น stable ล่าสุด) และตั้งค่า **BIOS** ของเครื่องจริงที่คุณมีสิทธิ์ใช้
+2. Build โปรเจกต์: `make` แล้ว `make iso` (หรือดาวน์โหลด artifact จาก GitHub Actions)
+3. ได้ไฟล์ `build/blood-island.iso` (หรือ `blood-island.elf`)
+
+### รัน
+
+1. เปิด PCSX2 → `System > Boot ISO` → เลือก `build/blood-island.iso`
+   (หรือ `Debug > Run ELF` → เลือก `blood-island.elf`)
+2. ดู log ใน `View > Log` ควรเห็น:
    ```
-   BLOOD ISLAND 0.1.0 - MILESTONE 1: PS2 FOUNDATION
-   boot: loaded rom0:XSIO2MAN (id ...)
-   gfx: 640x448 GS_PSM_32, packet 32768 qwords
+   BLOOD ISLAND 0.1.0 - MILESTONE 8: OPTIMIZATION
+   gfx: 640x448 GS_PSM_32, z-buffer enabled, packet 32768 qwords
    ```
-   และบรรทัด `boot: loaded ...` แสดงว่าโหลดไดรเวอร์แพดสำเร็จ
+3. ถ้าจอขึ้น terrain + crosshair + HUD = ผ่าน rendering พื้นฐาน
+
+### สิ่งที่ต้องตรวจ (checklist)
+
+- [ ] Terrain แสดงเป็น mesh 3D (ไม่ใช่หน้าจอว่าง/ดำ)
+- [ ] หมุนกล้อง (Analog ขวา) ทำให้ภาพเปลี่ยนและ z-order ถูกต้อง (ไม่มี triangle ทะลุผิด)
+- [ ] เดิน (Analog ซ้าย) ตามพื้น terrain และไม่ตกผ่านพื้น
+- [ ] กระโดด (X) และ gravity ทำงาน
+- [ ] ยิง (R2) สร้าง bullet และ muzzle flash ที่ crosshair
+- [ ] ศัตรู (สี่เหลี่ยมแดง) เคลื่อนที่/ไล่ผู้เล่นเมื่อเข้าใกล้
+- [ ] NPC (สี่เหลี่ยมน้ำเงิน) แสดงและเดินวน
+- [ ] ต้นไม้/อาคาร/หิน แสดงบน terrain
+- [ ] HUD: HP, AMMO, POS, STA, ENEMIES, BULLETS อัปเดต
+- [ ] ไม่มี crash/hang หลังเล่น 1–2 นาที
+
+### การควบคุม (PCSX2)
+
+| ปุ่ม | การทำงาน |
+| --- | --- |
+| Analog ซ้าย | เคลื่อนที่ |
+| Analog ขวา | หมุนกล้อง (yaw/pitch) |
+| R2 | ยิง |
+| L1 | หมอบ |
+| R1 | วิ่ง (ถ้ามี stamina) |
+| X | กระโดด |
+
+### ปัญหาที่อาจพบและวิธีแก้
+
+- **หน้าจอดำ/ไม่มีภาพ**: ตรวจ z-buffer clear ใน `src/core/bi_gfx.c` และ GS plugin settings (hardware renderer)
+- **แพดไม่ตอบสนอง**: ตรวจ BIOS และการโหลด `XSIO2MAN`/`XPIO2MAN` ใน log
+- **FPS ต่ำ**: ลดจำนวน triangle หรือปิด VSync ใน PCSX2 ชั่วคราวเพื่อวัด
+- **ภาพกระตุก**: ตรวจ `graph_wait_vsync()` และ DMA packet size
 
 ### ทดสอบบนเครื่อง PS2 จริง
 
