@@ -93,8 +93,10 @@ void bi_gfx_frame_begin(BiGfx *g, unsigned char red, unsigned char green,
     g->q = draw_clear(g->q, 0, 0.0f, 0.0f, (float)BI_SCREEN_WIDTH,
                       (float)BI_SCREEN_HEIGHT, red, green, blue);
     /* Clear the depth buffer every frame before 3D work. */
-    g->q = draw_disable_tests(g->q, 0, &g->z);
+    g->z.method = ZTEST_METHOD_ALLPASS;
+    g->q = draw_enable_tests(g->q, 0, &g->z);
     bi_gfx_rect(g, 0, 0, BI_SCREEN_WIDTH, BI_SCREEN_HEIGHT, red, green, blue);
+    g->z.method = ZTEST_METHOD_GREATER_EQUAL;
     g->q = draw_enable_tests(g->q, 0, &g->z);
 }
 

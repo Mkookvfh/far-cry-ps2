@@ -111,11 +111,12 @@ int main(void)
     BiScene scene;
     BiAnim anim;
     u32 boot_ticks;
+    u32 prev_frame_ticks;
     u32 fps_window_start;
     unsigned int fps_frames = 0;
     int gfx_error;
 
-    printf("\n%s %s - MILESTONE 4: FPS COMBAT\n", BI_TITLE, BI_VERSION);
+    printf("\n%s %s - MILESTONE 8: %s\n", BI_TITLE, BI_VERSION, BI_MILESTONE_NAME);
 
     if (bi_boot_init() != 0) {
         printf("boot: continuing with degraded pad support\n");
@@ -154,25 +155,34 @@ int main(void)
     stats.on_ground = player.on_ground;
 
     boot_ticks = bi_time_ticks();
+    prev_frame_ticks = boot_ticks;
     fps_window_start = boot_ticks;
 
     while (1) {
         u32 now;
+        float frame_dt;
         int i;
         char line[96];
 
+        now = bi_time_ticks();
+        frame_dt = bi_time_seconds(prev_frame_ticks, now);
+        if (frame_dt <= 0.0f || frame_dt > 0.1f) {
+            frame_dt = (1.0f / 60.0f);
+        }
+        prev_frame_ticks = now;
+
         bi_input_poll(&input);
         bi_player_update(&player, &input);
-        bi_weapon_update(&weapon, BI_FRAME_DT, &input);
+        bi_weapon_update(&weapon, frame_dt, &input);
         {
             int moving = (input.move_x != 0.0f || input.move_y != 0.0f);
             int fired = handle_shooting(&weapon, &bullets, &anim, &player, &input);
-            bi_anim_update(&anim, BI_FRAME_DT, moving, fired);
+            bi_anim_update(&anim, frame_dt, moving, fired);
         }
-        bi_bullet_update(&bullets, BI_FRAME_DT);
+        bi_bullet_update(&bullets, frame_dt);
         bullet_enemy_collisions(&bullets, &enemies);
-        bi_enemy_update(&enemies, BI_FRAME_DT, player.x, player.y, player.z);
-        bi_npc_update(&npcs, BI_FRAME_DT, player.x, player.z);
+        bi_enemy_update(&enemies, frame_dt, player.x, player.y, player.z);
+        bi_npc_update(&npcs, frame_dt, player.x, player.z);
         bi_scene_update(&scene, player.x, player.z);
         enemy_damage_player(&player, &enemies);
 
@@ -261,7 +271,6 @@ int main(void)
         stats.frames++;
         fps_frames++;
 
-        now = bi_time_ticks();
         stats.uptime_seconds = bi_time_seconds(boot_ticks, now);
 
         if (fps_frames >= 30) {
