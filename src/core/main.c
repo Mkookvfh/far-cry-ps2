@@ -158,6 +158,7 @@ int main(void)
         bi_input_poll(&input);
         bi_player_update(&player, &input);
         bi_weapon_update(&weapon, frame_dt, &input);
+        bi_weapon_handle_input(&weapon, &input);
         {
             int moving = (input.move_x != 0.0f || input.move_y != 0.0f);
             int fired = handle_shooting(&weapon, &bullets, &anim, &player, &input);

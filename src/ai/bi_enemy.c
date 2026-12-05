@@ -11,6 +11,7 @@
 #define BI_ENEMY_ALERT_TIME 0.6f
 #define BI_ENEMY_SEARCH_TIME 2.5f
 #define BI_ENEMY_HEARING 60.0f
+#define BI_ENEMY_GROUP_RADIUS 160.0f
 
 void bi_enemy_init(BiEnemySystem *es)
 {
@@ -56,12 +57,30 @@ void bi_enemy_spawn(BiEnemySystem *es, float x, float z, float hp)
 }
 
 /* Line of sight: distance-based, ignoring terrain occlusion (cheap). */
-static int enemy_can_see(const BiEnemy *e, float px, float pz)
+static int enemy_has_los(const BiEnemy *e, float px, float py, float pz)
+{
+    int k;
+    for (k = 1; k < 5; k++) {
+        float t = (float)k / 5.0f;
+        float sx = e->x + (px - e->x) * t;
+        float sz = e->z + (pz - e->z) * t;
+        float sy = e->y + (py - e->y) * t;
+        if (bi_terrain_height(sx, sz) > sy + 1.0f) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static int enemy_can_see(const BiEnemy *e, float px, float py, float pz)
 {
     float dx = px - e->x;
     float dz = pz - e->z;
     float r = e->detect_radius;
-    return (dx * dx + dz * dz) <= (r * r);
+    if ((dx * dx + dz * dz) > (r * r)) {
+        return 0;
+    }
+    return enemy_has_los(e, px, py, pz);
 }
 
 void bi_enemy_update(BiEnemySystem *es, float dt, float player_x, float player_y,
@@ -88,7 +107,7 @@ void bi_enemy_update(BiEnemySystem *es, float dt, float player_x, float player_y
         }
 
         if (e->state == BI_ENEMY_STATE_IDLE) {
-            if (enemy_can_see(e, player_x, player_z)) {
+            if (enemy_can_see(e, player_x, player_y, player_z)) {
                 e->state = BI_ENEMY_STATE_ALERT;
                 e->alert_timer = BI_ENEMY_ALERT_TIME;
                 e->last_player_x = player_x;
@@ -101,20 +120,20 @@ void bi_enemy_update(BiEnemySystem *es, float dt, float player_x, float player_y
             if (e->alert_timer <= 0.0f) {
                 e->state = BI_ENEMY_STATE_CHASE;
             }
-            if (!enemy_can_see(e, player_x, player_z)) {
+            if (!enemy_can_see(e, player_x, player_y, player_z)) {
                 e->state = BI_ENEMY_STATE_SEARCH;
                 e->search_timer = BI_ENEMY_SEARCH_TIME;
             }
         } else if (e->state == BI_ENEMY_STATE_CHASE) {
             e->last_player_x = player_x;
             e->last_player_z = player_z;
-            if (!enemy_can_see(e, player_x, player_z)) {
+            if (!enemy_can_see(e, player_x, player_y, player_z)) {
                 e->state = BI_ENEMY_STATE_SEARCH;
                 e->search_timer = BI_ENEMY_SEARCH_TIME;
             }
         } else if (e->state == BI_ENEMY_STATE_SEARCH) {
             e->search_timer -= dt;
-            if (enemy_can_see(e, player_x, player_z)) {
+            if (enemy_can_see(e, player_x, player_y, player_z)) {
                 e->state = BI_ENEMY_STATE_ALERT;
                 e->alert_timer = BI_ENEMY_ALERT_TIME;
             } else if (e->search_timer <= 0.0f) {
@@ -126,6 +145,30 @@ void bi_enemy_update(BiEnemySystem *es, float dt, float player_x, float player_y
             e->alive = 0;
             e->state = BI_ENEMY_STATE_DEAD;
             continue;
+        }
+
+        /* group alert: propagate detection to nearby idle enemies */
+        if (e->state == BI_ENEMY_STATE_ALERT || e->state == BI_ENEMY_STATE_CHASE) {
+            int j;
+            for (j = 0; j < BI_MAX_ENEMIES; j++) {
+                BiEnemy *other = &es->enemies[j];
+                float gdx, gdz;
+                if (j == i || !other->alive) {
+                    continue;
+                }
+                if (other->state != BI_ENEMY_STATE_IDLE) {
+                    continue;
+                }
+                gdx = e->x - other->x;
+                gdz = e->z - other->z;
+                if ((gdx * gdx + gdz * gdz) <=
+                    (BI_ENEMY_GROUP_RADIUS * BI_ENEMY_GROUP_RADIUS)) {
+                    other->state = BI_ENEMY_STATE_ALERT;
+                    other->alert_timer = BI_ENEMY_ALERT_TIME;
+                    other->last_player_x = player_x;
+                    other->last_player_z = player_z;
+                }
+            }
         }
 
         /* movement */

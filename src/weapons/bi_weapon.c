@@ -15,6 +15,8 @@ void bi_weapon_init(BiWeapon *weapon, BiWeaponType type)
     weapon->reloading = 0;
     weapon->reload_timer = 0.0f;
     weapon->cooldown = 0.0f;
+    weapon->r2_prev = 0;
+    weapon->square_prev = 0;
     if (type == BI_WEAPON_RIFLE) {
         weapon->max_ammo = BI_WEAPON_RIFLE_MAG;
         weapon->ammo = BI_WEAPON_RIFLE_MAG;
@@ -52,10 +54,22 @@ void bi_weapon_update(BiWeapon *weapon, float dt, const BiInput *input)
     }
 }
 
+void bi_weapon_handle_input(BiWeapon *weapon, const BiInput *input)
+{
+    int square = (input->pressed & PAD_SQUARE) != 0;
+    int edge = square && !weapon->square_prev;
+    weapon->square_prev = square;
+    if (edge) {
+        bi_weapon_reload(weapon);
+    }
+}
+
 int bi_weapon_try_fire(BiWeapon *weapon, const BiInput *input)
 {
     int trigger = (input->pressed & PAD_R2) != 0;
-    if (!trigger) {
+    int edge = trigger && !weapon->r2_prev;
+    weapon->r2_prev = trigger;
+    if (!edge) {
         return 0;
     }
     if (weapon->reloading) {
