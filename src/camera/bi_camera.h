@@ -9,6 +9,7 @@ typedef struct {
 } BiCamera;
 
 void bi_camera_init(BiCamera *camera, float yaw, float pitch);
-void bi_camera_update(BiCamera *camera, const BiInput *input);
+void bi_camera_update(BiCamera *camera, const BiInput *input,
+                      float delta_seconds);
 
 #endif /* BI_CAMERA_H */
