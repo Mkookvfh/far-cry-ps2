@@ -21,6 +21,7 @@ EE_OBJS = \
 	src/camera/bi_camera.o \
 	src/player/bi_player.o \
 	src/world/bi_terrain.o \
+	src/world/bi_scene.o \
 	src/render/bi_render.o \
 	src/weapons/bi_weapon.o \
 	src/combat/bi_bullet.o \

@@ -15,6 +15,7 @@
 #include "bi_bullet.h"
 #include "bi_enemy.h"
 #include "bi_npc.h"
+#include "bi_scene.h"
 
 #define BI_FRAME_DT (1.0f / 60.0f)
 #define BI_PI 3.14159265358979323846f
@@ -103,6 +104,7 @@ int main(void)
     BiBulletSystem bullets;
     BiEnemySystem enemies;
     BiNpcSystem npcs;
+    BiScene scene;
     u32 boot_ticks;
     u32 fps_window_start;
     unsigned int fps_frames = 0;
@@ -131,6 +133,8 @@ int main(void)
     bi_npc_init(&npcs);
     bi_npc_spawn(&npcs, 260.0f, 200.0f, "Villager");
     bi_npc_spawn(&npcs, 380.0f, 260.0f, "Guard");
+    bi_scene_init(&scene);
+    bi_scene_load_island(&scene);
 
     stats.fps = 0.0f;
     stats.uptime_seconds = 0.0f;
@@ -159,6 +163,7 @@ int main(void)
         bullet_enemy_collisions(&bullets, &enemies);
         bi_enemy_update(&enemies, BI_FRAME_DT, player.x, player.y, player.z);
         bi_npc_update(&npcs, BI_FRAME_DT, player.x, player.z);
+        bi_scene_update(&scene, player.x, player.z);
         enemy_damage_player(&player, &enemies);
 
         stats.player_x = player.x;
@@ -169,6 +174,24 @@ int main(void)
 
         bi_gfx_frame_begin(&gfx, 8, 11, 16);
         bi_render_terrain(&gfx, &player);
+
+        /* draw scene objects */
+        for (i = 0; i < scene.count; i++) {
+            BiSceneObject *o = &scene.objects[i];
+            int sx, sy;
+            unsigned char r = 90, g = 130, b = 70;
+            if (!o->active) {
+                continue;
+            }
+            if (o->type == BI_SCENE_BUILDING) { r = 150; g = 120; b = 90; }
+            else if (o->type == BI_SCENE_ROCK) { r = 120; g = 115; b = 110; }
+            else if (o->type == BI_SCENE_VILLAGE) { r = 200; g = 170; b = 90; }
+            if (bi_render_project(&player, o->x, o->y + o->h * 0.5f, o->z, &sx, &sy, NULL)) {
+                int half = (int)(o->w * 0.5f);
+                if (half < 2) half = 2;
+                bi_gfx_rect(&gfx, sx - half, sy - (int)o->h, sx + half, sy, r, g, b);
+            }
+        }
 
         /* draw enemies */
         for (i = 0; i < BI_MAX_ENEMIES; i++) {
