@@ -1,8 +1,7 @@
 /*
  * BLOOD ISLAND - PlayStation 2 native entry point.
  *
- * Milestone 2: FPS foundation - camera, player movement, terrain height,
- * real z-buffer and an updated HUD.
+ * Milestone 2: player/camera foundation and timing diagnostics.
  */
 #include <stdio.h>
 
@@ -21,6 +20,7 @@ int main(void)
     BiPlayer player;
     BiUiStats stats;
     u32 boot_ticks;
+    u32 previous_frame_ticks;
     u32 fps_window_start;
     unsigned int fps_frames = 0;
     int gfx_error;
@@ -58,13 +58,19 @@ int main(void)
     stats.on_ground = player.on_ground;
 
     boot_ticks = bi_time_ticks();
+    previous_frame_ticks = boot_ticks;
     fps_window_start = boot_ticks;
 
     while (1) {
         u32 now;
+        float delta_seconds;
+
+        now = bi_time_ticks();
+        delta_seconds = bi_time_seconds(previous_frame_ticks, now);
+        previous_frame_ticks = now;
 
         bi_input_poll(&input);
-        bi_player_update(&player, &input);
+        bi_player_update(&player, &input, delta_seconds);
 
         stats.player_x = player.x;
         stats.player_z = player.z;
