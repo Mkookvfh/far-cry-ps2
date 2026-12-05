@@ -56,7 +56,6 @@ void bi_enemy_spawn(BiEnemySystem *es, float x, float z, float hp)
     }
 }
 
-/* Line of sight: distance-based, ignoring terrain occlusion (cheap). */
 static int enemy_has_los(const BiEnemy *e, float px, float py, float pz)
 {
     int k;
@@ -193,7 +192,6 @@ void bi_enemy_update(BiEnemySystem *es, float dt, float player_x, float player_y
             e->z = e->anchor_z + sinf(e->patrol_angle) * e->patrol_radius * 0.5f;
         }
         e->y = bi_terrain_height(e->x, e->z) + 6.0f;
-        (void)player_y;
     }
 }
 
