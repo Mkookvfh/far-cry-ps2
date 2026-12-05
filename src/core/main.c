@@ -1,10 +1,6 @@
-/*
- * BLOOD ISLAND - PlayStation 2 native entry point.
- *
- * Milestone 2: FPS foundation - camera, player movement, terrain height,
- * real z-buffer and an updated HUD.
- */
+/* BLOOD ISLAND - PlayStation 2 native entry point. */
 #include <stdio.h>
+#include <math.h>
 #include <draw.h>
 
 #include "blood_island.h"
@@ -15,6 +11,86 @@
 #include "bi_ui.h"
 #include "bi_player.h"
 #include "bi_render.h"
+#include "bi_weapon.h"
+#include "bi_bullet.h"
+#include "bi_enemy.h"
+
+#define BI_FRAME_DT (1.0f / 60.0f)
+#define BI_PI 3.14159265358979323846f
+
+static void spawn_default_enemies(BiEnemySystem *es)
+{
+    bi_enemy_spawn(es, 200.0f, 180.0f, 50.0f);
+    bi_enemy_spawn(es, 420.0f, 160.0f, 50.0f);
+    bi_enemy_spawn(es, 300.0f, 320.0f, 60.0f);
+    bi_enemy_spawn(es, 150.0f, 300.0f, 40.0f);
+    bi_enemy_spawn(es, 470.0f, 280.0f, 40.0f);
+    bi_enemy_spawn(es, 320.0f, 120.0f, 70.0f);
+}
+
+static void handle_shooting(BiWeapon *weapon, BiBulletSystem *bs,
+                            const BiPlayer *player, const BiInput *input)
+{
+    if (bi_weapon_try_fire(weapon, input)) {
+        float yaw = player->camera.yaw * (BI_PI / 180.0f);
+        float pitch = player->camera.pitch * (BI_PI / 180.0f);
+        float cos_p = cosf(pitch);
+        float fx = -sinf(yaw) * cos_p;
+        float fy = sinf(pitch);
+        float fz = cosf(yaw) * cos_p;
+        bi_bullet_spawn(bs, player->x, player->y, player->z, fx, fy, fz, 90.0f);
+    }
+}
+
+static void bullet_enemy_collisions(BiBulletSystem *bs, BiEnemySystem *es)
+{
+    int i, j;
+    for (i = 0; i < BI_MAX_BULLETS; i++) {
+        BiBullet *b = &bs->bullets[i];
+        if (!b->active) {
+            continue;
+        }
+        for (j = 0; j < BI_MAX_ENEMIES; j++) {
+            BiEnemy *e = &es->enemies[j];
+            if (!e->alive) {
+                continue;
+            }
+            {
+                float dx = b->x - e->x;
+                float dy = b->y - e->y;
+                float dz = b->z - e->z;
+                float dist = sqrtf(dx * dx + dy * dy + dz * dz);
+                if (dist < 8.0f) {
+                    bi_enemy_damage(es, j, 25.0f);
+                    b->active = 0;
+                    break;
+                }
+            }
+        }
+    }
+}
+
+static void enemy_damage_player(BiPlayer *player, BiEnemySystem *es)
+{
+    int i;
+    for (i = 0; i < BI_MAX_ENEMIES; i++) {
+        BiEnemy *e = &es->enemies[i];
+        if (!e->alive) {
+            continue;
+        }
+        {
+            float dx = player->x - e->x;
+            float dz = player->z - e->z;
+            float dist = sqrtf(dx * dx + dz * dz);
+            if (dist < e->attack_radius && player->health > 0.0f) {
+                player->health -= 0.15f;
+                if (player->health < 0.0f) {
+                    player->health = 0.0f;
+                }
+            }
+        }
+    }
+}
 
 int main(void)
 {
@@ -22,13 +98,15 @@ int main(void)
     BiInput input;
     BiPlayer player;
     BiUiStats stats;
+    BiWeapon weapon;
+    BiBulletSystem bullets;
+    BiEnemySystem enemies;
     u32 boot_ticks;
     u32 fps_window_start;
     unsigned int fps_frames = 0;
     int gfx_error;
 
-    printf("\n%s %s - MILESTONE 2: %s\n", BI_TITLE, BI_VERSION, BI_MILESTONE_NAME);
-    printf("Build " __DATE__ " " __TIME__ "\n");
+    printf("\n%s %s - MILESTONE 4: FPS COMBAT\n", BI_TITLE, BI_VERSION);
 
     if (bi_boot_init() != 0) {
         printf("boot: continuing with degraded pad support\n");
@@ -43,10 +121,11 @@ int main(void)
         return 1;
     }
 
-    printf("gfx: %dx%d GS_PSM_32, z-buffer enabled, packet %d qwords\n",
-           BI_SCREEN_WIDTH, BI_SCREEN_HEIGHT, BI_GFX_PACKET_QWORDS);
-
     bi_player_init(&player, 320.0f, 224.0f);
+    bi_weapon_init(&weapon, BI_WEAPON_PISTOL);
+    bi_bullet_init(&bullets);
+    bi_enemy_init(&enemies);
+    spawn_default_enemies(&enemies);
 
     stats.fps = 0.0f;
     stats.uptime_seconds = 0.0f;
@@ -64,9 +143,17 @@ int main(void)
 
     while (1) {
         u32 now;
+        int i;
+        char line[96];
 
         bi_input_poll(&input);
         bi_player_update(&player, &input);
+        bi_weapon_update(&weapon, BI_FRAME_DT, &input);
+        handle_shooting(&weapon, &bullets, &player, &input);
+        bi_bullet_update(&bullets, BI_FRAME_DT);
+        bullet_enemy_collisions(&bullets, &enemies);
+        bi_enemy_update(&enemies, BI_FRAME_DT, player.x, player.y, player.z);
+        enemy_damage_player(&player, &enemies);
 
         stats.player_x = player.x;
         stats.player_z = player.z;
@@ -77,16 +164,42 @@ int main(void)
         bi_gfx_frame_begin(&gfx, 8, 11, 16);
         bi_render_terrain(&gfx, &player);
 
-        /* HUD is drawn without depth testing so it stays over the world. */
+        /* draw enemies */
+        for (i = 0; i < BI_MAX_ENEMIES; i++) {
+            BiEnemy *e = &enemies.enemies[i];
+            int sx, sy;
+            if (!e->alive) {
+                continue;
+            }
+            if (bi_render_project(&player, e->x, e->y, e->z, &sx, &sy, NULL)) {
+                unsigned char r = (e->state == BI_ENEMY_STATE_CHASE) ? 220 : 180;
+                bi_gfx_rect(&gfx, sx - 4, sy - 12, sx + 4, sy, r, 40, 40);
+            }
+        }
+        /* draw bullets */
+        for (i = 0; i < BI_MAX_BULLETS; i++) {
+            BiBullet *b = &bullets.bullets[i];
+            int sx, sy;
+            if (!b->active) {
+                continue;
+            }
+            if (bi_render_project(&player, b->x, b->y, b->z, &sx, &sy, NULL)) {
+                bi_gfx_rect(&gfx, sx - 1, sy - 1, sx + 1, sy + 1, 255, 220, 80);
+            }
+        }
+
+        /* HUD without depth */
         gfx.q = draw_disable_tests(gfx.q, 0, &gfx.z);
         bi_gfx_rect(&gfx, 316, 222, 324, 224, 238, 238, 228);
         bi_gfx_rect(&gfx, 319, 218, 321, 228, 238, 238, 228);
-        {
-            char line[64];
-            snprintf(line, sizeof(line), "POS %03d,%03d  STA %03d",
-                     (int)player.x, (int)player.z, (int)player.stamina);
-            bi_gfx_text(&gfx, 24, 428, 2, 190, 200, 220, line);
-        }
+        snprintf(line, sizeof(line), "HP %03d  AMMO %02d/%02d  ENEMIES %d",
+                 (int)player.health, weapon.ammo, weapon.reserve,
+                 bi_enemy_count_alive(&enemies));
+        bi_gfx_text(&gfx, 24, 408, 2, 220, 180, 180, line);
+        snprintf(line, sizeof(line), "POS %03d,%03d  STA %03d  BULLETS %d",
+                 (int)player.x, (int)player.z, (int)player.stamina,
+                 bi_bullet_count_active(&bullets));
+        bi_gfx_text(&gfx, 24, 428, 2, 190, 200, 220, line);
         gfx.q = draw_enable_tests(gfx.q, 0, &gfx.z);
         bi_gfx_frame_end(&gfx);
 

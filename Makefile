@@ -21,9 +21,12 @@ EE_OBJS = \
 	src/camera/bi_camera.o \
 	src/player/bi_player.o \
 	src/world/bi_terrain.o \
-	src/render/bi_render.o
+	src/render/bi_render.o \
+	src/weapons/bi_weapon.o \
+	src/combat/bi_bullet.o \
+	src/ai/bi_enemy.o
 
-EE_INCS := -Iinclude -Isrc/core -Isrc/ui -Isrc/camera -Isrc/player -Isrc/world -Isrc/render
+EE_INCS := -Iinclude -Isrc/core -Isrc/ui -Isrc/camera -Isrc/player -Isrc/world -Isrc/render -Isrc/weapons -Isrc/combat -Isrc/ai
 EE_LIBS = -lpad -ldraw -lgraph -ldma -lpacket -lkernel -lm
 EE_CFLAGS += -O2 -G0 -Wall -Wextra
 

@@ -272,3 +272,23 @@ void bi_render_terrain(BiGfx *gfx, const BiPlayer *player)
         gfx->q = draw_render_triangle(gfx->q, &render_triangles[i]);
     }
 }
+
+int bi_render_project(const BiPlayer *player, float wx, float wy, float wz,
+                      int *sx, int *sy, float *depth)
+{
+    float yaw = player->camera.yaw * (BI_RENDER_PI / 180.0f);
+    float pitch = player->camera.pitch * (BI_RENDER_PI / 180.0f);
+    float cx, cy, cz;
+    BiRenderVec3 v;
+    v.x = wx; v.y = wy; v.z = wz;
+    camera_transform(v, player->x, player->y, player->z, yaw, pitch, &cx, &cy, &cz);
+    if (cz < 8.0f) {
+        return 0;
+    }
+    *sx = (int)(320.0f + cx * 270.0f / cz);
+    *sy = (int)(224.0f - cy * 270.0f / cz);
+    if (depth) {
+        *depth = cz;
+    }
+    return 1;
+}

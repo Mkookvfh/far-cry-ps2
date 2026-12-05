@@ -31,6 +31,9 @@ void bi_player_init(BiPlayer *player, float x, float z)
     player->crouching = 0;
     player->on_ground = 1;
     player->sprinting = 0;
+    player->health = 100.0f;
+    player->max_health = 100.0f;
+    player->ammo_reserve = 60;
     bi_camera_init(&player->camera, 0.0f, 0.0f);
 }
 
