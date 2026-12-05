@@ -198,7 +198,8 @@ make iso
 | --- | --- |
 | Analog ซ้าย | เคลื่อนที่ |
 | Analog ขวา | หมุนกล้อง (yaw/pitch) |
-| R2 | ยิง |
+| R2 | ยิง (edge-trigger) |
+| Square | รีโหลด |
 | L1 | หมอบ |
 | R1 | วิ่ง (ถ้ามี stamina) |
 | X | กระโดด |
@@ -290,14 +291,14 @@ make iso
 | --- | --- |
 | Analog ซ้าย | เคลื่อนที่ |
 | Analog ขวา | หมุนกล้อง |
-| R1 | ยิง |
-| L1 | เล็ง |
-| R2 | เอนขวา |
-| L2 | เอนซ้าย / อุปกรณ์ตามบริบท |
+| R2 | ยิง (edge-trigger) |
+| Square | รีโหลด |
+| L1 | หมอบ |
+| R1 | วิ่ง (ถ้ามี stamina) |
 | X | กระโดด / ยืนยัน |
-| Square | รักษา / รีโหลด |
-| Circle | หมอบ |
-| Triangle | โต้ตอบ / ขึ้นลงยานพาหนะ |
+| Circle | (สำรอง) |
+| Triangle | (สำรอง) |
+| L2 | (สำรอง) |
 | Start | Pause |
 | Select | Tactical Equipment |
 
