@@ -8,7 +8,6 @@
 #include "bi_gfx.h"
 #include "bi_input.h"
 #include "bi_time.h"
-#include "bi_ui.h"
 #include "bi_player.h"
 #include "bi_render.h"
 #include "bi_weapon.h"
@@ -18,7 +17,6 @@
 #include "bi_scene.h"
 #include "bi_anim.h"
 
-#define BI_FRAME_DT (1.0f / 60.0f)
 #define BI_PI 3.14159265358979323846f
 
 static void spawn_default_enemies(BiEnemySystem *es)
@@ -103,14 +101,12 @@ int main(void)
     static BiGfx gfx;
     BiInput input;
     BiPlayer player;
-    BiUiStats stats;
     BiWeapon weapon;
     BiBulletSystem bullets;
     BiEnemySystem enemies;
     BiNpcSystem npcs;
     BiScene scene;
     BiAnim anim;
-    u32 boot_ticks;
     u32 prev_frame_ticks;
     u32 fps_window_start;
     unsigned int fps_frames = 0;
@@ -143,20 +139,8 @@ int main(void)
     bi_scene_load_island(&scene);
     bi_anim_init(&anim);
 
-    stats.fps = 0.0f;
-    stats.uptime_seconds = 0.0f;
-    stats.frames = 0;
-    stats.gfx_ok = 1;
-    stats.dma_ok = 1;
-    stats.player_x = player.x;
-    stats.player_z = player.z;
-    stats.stamina = player.stamina;
-    stats.crouching = player.crouching;
-    stats.on_ground = player.on_ground;
-
-    boot_ticks = bi_time_ticks();
-    prev_frame_ticks = boot_ticks;
-    fps_window_start = boot_ticks;
+    prev_frame_ticks = bi_time_ticks();
+    fps_window_start = prev_frame_ticks;
 
     while (1) {
         u32 now;
@@ -185,12 +169,6 @@ int main(void)
         bi_npc_update(&npcs, frame_dt, player.x, player.z);
         bi_scene_update(&scene, player.x, player.z);
         enemy_damage_player(&player, &enemies);
-
-        stats.player_x = player.x;
-        stats.player_z = player.z;
-        stats.stamina = player.stamina;
-        stats.crouching = player.crouching;
-        stats.on_ground = player.on_ground;
 
         bi_gfx_frame_begin(&gfx, 8, 11, 16);
         bi_render_terrain(&gfx, &player);
@@ -268,15 +246,15 @@ int main(void)
         gfx.q = draw_enable_tests(gfx.q, 0, &gfx.z);
         bi_gfx_frame_end(&gfx);
 
-        stats.frames++;
         fps_frames++;
 
-        stats.uptime_seconds = bi_time_seconds(boot_ticks, now);
+
 
         if (fps_frames >= 30) {
             float elapsed = bi_time_seconds(fps_window_start, now);
             if (elapsed > 0.0001f) {
-                stats.fps = (float)fps_frames / elapsed;
+                /* fps available here if needed for HUD */
+                (void)elapsed;
             }
             fps_window_start = now;
             fps_frames = 0;
