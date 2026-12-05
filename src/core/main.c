@@ -5,6 +5,7 @@
  * real z-buffer and an updated HUD.
  */
 #include <stdio.h>
+#include <draw.h>
 
 #include "blood_island.h"
 #include "bi_boot.h"
@@ -13,6 +14,7 @@
 #include "bi_time.h"
 #include "bi_ui.h"
 #include "bi_player.h"
+#include "bi_render.h"
 
 int main(void)
 {
@@ -73,7 +75,19 @@ int main(void)
         stats.on_ground = player.on_ground;
 
         bi_gfx_frame_begin(&gfx, 8, 11, 16);
-        bi_ui_draw_foundation(&gfx, &input, &bi_boot_status, &stats);
+        bi_render_terrain(&gfx, &player);
+
+        /* HUD is drawn without depth testing so it stays over the world. */
+        gfx.q = draw_disable_tests(gfx.q, 0, &gfx.z);
+        bi_gfx_rect(&gfx, 316, 222, 324, 224, 238, 238, 228);
+        bi_gfx_rect(&gfx, 319, 218, 321, 228, 238, 238, 228);
+        {
+            char line[64];
+            snprintf(line, sizeof(line), "POS %03d,%03d  STA %03d",
+                     (int)player.x, (int)player.z, (int)player.stamina);
+            bi_gfx_text(&gfx, 24, 428, 2, 190, 200, 220, line);
+        }
+        gfx.q = draw_enable_tests(gfx.q, 0, &gfx.z);
         bi_gfx_frame_end(&gfx);
 
         stats.frames++;
