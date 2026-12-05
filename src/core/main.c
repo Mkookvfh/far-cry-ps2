@@ -15,6 +15,7 @@
 #include "bi_enemy.h"
 #include "bi_npc.h"
 #include "bi_scene.h"
+#include "bi_terrain.h"
 #include "bi_anim.h"
 
 #define BI_PI 3.14159265358979323846f
@@ -72,6 +73,53 @@ static void bullet_enemy_collisions(BiBulletSystem *bs, BiEnemySystem *es)
             }
         }
     }
+}
+
+static void handle_pickups(BiScene *scene, BiPlayer *player, BiWeapon *weapon)
+{
+    int i;
+    for (i = 0; i < scene->count; i++) {
+        BiSceneObject *o = &scene->objects[i];
+        float dx, dz;
+        if (!o->active) {
+            continue;
+        }
+        if (o->type != BI_SCENE_HEALTH && o->type != BI_SCENE_AMMO) {
+            continue;
+        }
+        dx = player->x - o->x;
+        dz = player->z - o->z;
+        if ((dx * dx + dz * dz) > 36.0f) {
+            continue;
+        }
+        if (o->type == BI_SCENE_HEALTH) {
+            player->health += 35.0f;
+            if (player->health > 100.0f) {
+                player->health = 100.0f;
+            }
+        } else {
+            weapon->ammo += 8;
+            if (weapon->ammo > weapon->max_ammo) {
+                weapon->ammo = weapon->max_ammo;
+            }
+            weapon->reserve += 20;
+        }
+        o->active = 0;
+    }
+}
+
+static void respawn_player(BiPlayer *player, BiWeapon *weapon)
+{
+    player->x = 320.0f;
+    player->z = 224.0f;
+    player->y = bi_terrain_height(player->x, player->z) + 10.0f;
+    player->vel_y = 0.0f;
+    player->health = 100.0f;
+    player->on_ground = 1;
+    weapon->ammo = weapon->max_ammo;
+    weapon->reserve = 60;
+    weapon->reloading = 0;
+    weapon->cooldown = 0.0f;
 }
 
 static void enemy_damage_player(BiPlayer *player, BiEnemySystem *es)
@@ -170,6 +218,10 @@ int main(void)
         bi_npc_update(&npcs, frame_dt, player.x, player.z);
         bi_scene_update(&scene, player.x, player.z);
         enemy_damage_player(&player, &enemies);
+        handle_pickups(&scene, &player, &weapon);
+        if (player.health <= 0.0f) {
+            respawn_player(&player, &weapon);
+        }
 
         bi_gfx_frame_begin(&gfx, 8, 11, 16);
         bi_render_terrain(&gfx, &player);
@@ -185,6 +237,8 @@ int main(void)
             if (o->type == BI_SCENE_BUILDING) { r = 150; g = 120; b = 90; }
             else if (o->type == BI_SCENE_ROCK) { r = 120; g = 115; b = 110; }
             else if (o->type == BI_SCENE_VILLAGE) { r = 200; g = 170; b = 90; }
+            else if (o->type == BI_SCENE_HEALTH) { r = 60; g = 200; b = 120; }
+            else if (o->type == BI_SCENE_AMMO) { r = 220; g = 200; b = 60; }
             if (bi_render_project(&player, o->x, o->y + o->h * 0.5f, o->z, &sx, &sy, NULL)) {
                 int half = (int)(o->w * 0.5f);
                 if (half < 2) half = 2;

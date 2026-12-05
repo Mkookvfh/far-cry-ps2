@@ -9,6 +9,8 @@ typedef enum {
     BI_SCENE_BUILDING,
     BI_SCENE_ROCK,
     BI_SCENE_VILLAGE,
+    BI_SCENE_HEALTH,
+    BI_SCENE_AMMO,
     BI_SCENE_OBJECT_COUNT
 } BiSceneObjectType;
 

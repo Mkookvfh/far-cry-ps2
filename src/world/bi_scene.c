@@ -53,6 +53,10 @@ void bi_scene_load_island(BiScene *scene)
     /* extra trees */
     add_object(scene, BI_SCENE_TREE, 180.0f, 150.0f, 4.0f, 9.0f);
     add_object(scene, BI_SCENE_TREE, 460.0f, 340.0f, 4.0f, 9.0f);
+    /* pickups */
+    add_object(scene, BI_SCENE_HEALTH, 280.0f, 230.0f, 6.0f, 6.0f);
+    add_object(scene, BI_SCENE_AMMO, 360.0f, 190.0f, 6.0f, 6.0f);
+    add_object(scene, BI_SCENE_HEALTH, 420.0f, 300.0f, 6.0f, 6.0f);
     scene->loaded_region = 0;
 }
 
