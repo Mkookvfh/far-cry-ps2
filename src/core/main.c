@@ -16,6 +16,7 @@
 #include "bi_enemy.h"
 #include "bi_npc.h"
 #include "bi_scene.h"
+#include "bi_anim.h"
 
 #define BI_FRAME_DT (1.0f / 60.0f)
 #define BI_PI 3.14159265358979323846f
@@ -30,8 +31,9 @@ static void spawn_default_enemies(BiEnemySystem *es)
     bi_enemy_spawn(es, 320.0f, 120.0f, 70.0f);
 }
 
-static void handle_shooting(BiWeapon *weapon, BiBulletSystem *bs,
-                            const BiPlayer *player, const BiInput *input)
+static int handle_shooting(BiWeapon *weapon, BiBulletSystem *bs,
+                           BiAnim *anim, const BiPlayer *player,
+                           const BiInput *input)
 {
     if (bi_weapon_try_fire(weapon, input)) {
         float yaw = player->camera.yaw * (BI_PI / 180.0f);
@@ -41,7 +43,10 @@ static void handle_shooting(BiWeapon *weapon, BiBulletSystem *bs,
         float fy = sinf(pitch);
         float fz = cosf(yaw) * cos_p;
         bi_bullet_spawn(bs, player->x, player->y, player->z, fx, fy, fz, 90.0f);
+        bi_anim_trigger_muzzle(anim);
+        return 1;
     }
+    return 0;
 }
 
 static void bullet_enemy_collisions(BiBulletSystem *bs, BiEnemySystem *es)
@@ -105,6 +110,7 @@ int main(void)
     BiEnemySystem enemies;
     BiNpcSystem npcs;
     BiScene scene;
+    BiAnim anim;
     u32 boot_ticks;
     u32 fps_window_start;
     unsigned int fps_frames = 0;
@@ -135,6 +141,7 @@ int main(void)
     bi_npc_spawn(&npcs, 380.0f, 260.0f, "Guard");
     bi_scene_init(&scene);
     bi_scene_load_island(&scene);
+    bi_anim_init(&anim);
 
     stats.fps = 0.0f;
     stats.uptime_seconds = 0.0f;
@@ -158,7 +165,11 @@ int main(void)
         bi_input_poll(&input);
         bi_player_update(&player, &input);
         bi_weapon_update(&weapon, BI_FRAME_DT, &input);
-        handle_shooting(&weapon, &bullets, &player, &input);
+        {
+            int moving = (input.move_x != 0.0f || input.move_y != 0.0f);
+            int fired = handle_shooting(&weapon, &bullets, &anim, &player, &input);
+            bi_anim_update(&anim, BI_FRAME_DT, moving, fired);
+        }
         bi_bullet_update(&bullets, BI_FRAME_DT);
         bullet_enemy_collisions(&bullets, &enemies);
         bi_enemy_update(&enemies, BI_FRAME_DT, player.x, player.y, player.z);
@@ -230,8 +241,13 @@ int main(void)
 
         /* HUD without depth */
         gfx.q = draw_disable_tests(gfx.q, 0, &gfx.z);
-        bi_gfx_rect(&gfx, 316, 222, 324, 224, 238, 238, 228);
-        bi_gfx_rect(&gfx, 319, 218, 321, 228, 238, 238, 228);
+        if (bi_anim_muzzle_active(&anim)) {
+            bi_gfx_rect(&gfx, 316, 222, 324, 224, 255, 240, 120);
+            bi_gfx_rect(&gfx, 319, 218, 321, 228, 255, 240, 120);
+        } else {
+            bi_gfx_rect(&gfx, 316, 222, 324, 224, 238, 238, 228);
+            bi_gfx_rect(&gfx, 319, 218, 321, 228, 238, 238, 228);
+        }
         snprintf(line, sizeof(line), "HP %03d  AMMO %02d/%02d  ENEMIES %d",
                  (int)player.health, weapon.ammo, weapon.reserve,
                  bi_enemy_count_alive(&enemies));
