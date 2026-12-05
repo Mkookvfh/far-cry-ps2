@@ -40,10 +40,18 @@ int bi_input_init(void)
 
 static float apply_deadzone(int value)
 {
+    float scaled;
+
     if (value > -BI_ANALOG_DEADZONE && value < BI_ANALOG_DEADZONE) {
         return 0.0f;
     }
-    return (float)value / BI_ANALOG_RANGE;
+    scaled = (float)value / BI_ANALOG_RANGE;
+    if (scaled < -1.0f) {
+        scaled = -1.0f;
+    } else if (scaled > 1.0f) {
+        scaled = 1.0f;
+    }
+    return scaled;
 }
 
 static void clear_input(BiInput *out)

@@ -7,8 +7,8 @@
 
 #define BI_TITLE "BLOOD ISLAND"
 #define BI_VERSION "0.1.0"
-#define BI_MILESTONE 1
-#define BI_MILESTONE_NAME "PS2 FOUNDATION"
+#define BI_MILESTONE 2
+#define BI_MILESTONE_NAME "FPS FOUNDATION"
 #define BI_MILESTONES_TOTAL 9
 
 /* NTSC framebuffer used by the whole game. */

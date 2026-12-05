@@ -14,6 +14,11 @@ typedef struct {
     unsigned int frames;
     int gfx_ok;
     int dma_ok;
+    float player_x;
+    float player_z;
+    float stamina;
+    int crouching;
+    int on_ground;
 } BiUiStats;
 
 /* Draws the BLOOD ISLAND foundation / system check screen. */

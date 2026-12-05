@@ -88,7 +88,7 @@ static void draw_header(BiGfx *gfx, unsigned int frames)
 
     bi_gfx_text(gfx, 28, 14, 4, COL_GOLD_R, COL_GOLD_G, COL_GOLD_B, BI_TITLE);
     bi_gfx_text(gfx, 30, 58, 2, COL_TEXT_R, COL_TEXT_G, COL_TEXT_B,
-                BI_MILESTONE_NAME " / MILESTONE 1");
+                BI_MILESTONE_NAME " / MILESTONE 2");
     bi_gfx_text_right(gfx, BI_SCREEN_WIDTH - 28, 30, 2, COL_MUTED_R, COL_MUTED_G,
                       COL_MUTED_B, "PS2 NATIVE");
     bi_gfx_text_right(gfx, BI_SCREEN_WIDTH - 28, 48, 2, COL_MUTED_R, COL_MUTED_G,
@@ -120,12 +120,12 @@ static void draw_system_panel(BiGfx *gfx, const BiInput *input,
 static void draw_task_panel(BiGfx *gfx, const BiUiStats *stats)
 {
     static const char *const tasks[] = {
-        "PS2SDK DETECTED",
-        "MAKEFILE READY",
-        "ELF LINK TEST",
-        "BOOT + VSYNC",
-        "PAD 1 POLLING",
-        "FONT + HUD",
+        "CAMERA YAW/PITCH",
+        "WALK / RUN",
+        "CROUCH (L1)",
+        "JUMP (X)",
+        "STAMINA",
+        "TERRAIN HEIGHT",
     };
     int x = 328;
     int y = 112;
@@ -133,7 +133,7 @@ static void draw_task_panel(BiGfx *gfx, const BiUiStats *stats)
 
     panel(gfx, x, y, x + 288, y + 192);
     bi_gfx_text(gfx, x + 14, y + 12, 2, COL_GOLD_R, COL_GOLD_G, COL_GOLD_B,
-                "MILESTONE 1 TASKS");
+                "MILESTONE 2 TASKS");
 
     for (i = 0; i < sizeof(tasks) / sizeof(tasks[0]); i++) {
         int row_y = y + 40 + (int)i * 24;
@@ -157,6 +157,8 @@ static void draw_controls_panel(BiGfx *gfx)
                 "L STICK  MOVE");
     bi_gfx_text(gfx, x + 14, y + 54, 2, col_muted[0], col_muted[1], col_muted[2],
                 "R STICK  LOOK");
+    bi_gfx_text(gfx, x + 14, y + 74, 1, col_muted[0], col_muted[1], col_muted[2],
+                "R1 SPRINT  L1 CROUCH  X JUMP");
 }
 
 static void draw_input_panel(BiGfx *gfx, const BiInput *input)
@@ -195,8 +197,9 @@ static void draw_footer(BiGfx *gfx, const BiUiStats *stats, const BiInput *input
     bi_gfx_rect(gfx, 0, 412, BI_SCREEN_WIDTH, 414, COL_BORDER_R, COL_BORDER_G,
                 COL_BORDER_B);
 
-    snprintf(line, sizeof(line), "FRAME %06u  FPS %02d.%d  UP %03dS",
-             stats->frames, whole_fps, tenth, uptime);
+    snprintf(line, sizeof(line), "FRAME %06u  FPS %02d.%d  UP %03dS  POS %03d,%03d  STA %03d",
+             stats->frames, whole_fps, tenth, uptime,
+             (int)stats->player_x, (int)stats->player_z, (int)stats->stamina);
     bi_gfx_text(gfx, 24, 428, 2, col_muted[0], col_muted[1], col_muted[2], line);
 
     snprintf(line, sizeof(line), "L %+04d,%+04d R %+04d,%+04d",

@@ -43,8 +43,8 @@ int bi_gfx_init(BiGfx *g)
     }
     g->frame.address = (unsigned int)vram;
 
-    /* Reserved now, enabled in Milestone 2 with the 3D renderer. */
-    g->z.enable = DRAW_DISABLE;
+    /* Milestone 2: the z-buffer is live for the FPS world. */
+    g->z.enable = DRAW_ENABLE;
     g->z.method = ZTEST_METHOD_GREATER_EQUAL;
     g->z.mask = 0;
     g->z.zsm = GS_ZBUF_32;
@@ -92,6 +92,10 @@ void bi_gfx_frame_begin(BiGfx *g, unsigned char red, unsigned char green,
     g->q = g->packet->data;
     g->q = draw_clear(g->q, 0, 0.0f, 0.0f, (float)BI_SCREEN_WIDTH,
                       (float)BI_SCREEN_HEIGHT, red, green, blue);
+    /* Clear the depth buffer every frame before 3D work. */
+    g->q = draw_disable_tests(g->q, 0, &g->z);
+    bi_gfx_rect(g, 0, 0, BI_SCREEN_WIDTH, BI_SCREEN_HEIGHT, red, green, blue);
+    g->q = draw_enable_tests(g->q, 0, &g->z);
 }
 
 void bi_gfx_rect(BiGfx *g, int x0, int y0, int x1, int y1,

@@ -17,9 +17,12 @@ EE_OBJS = \
 	src/core/bi_font.o \
 	src/core/bi_input.o \
 	src/core/bi_time.o \
-	src/ui/bi_ui.o
+	src/ui/bi_ui.o \
+	src/camera/bi_camera.o \
+	src/player/bi_player.o \
+	src/world/bi_terrain.o
 
-EE_INCS := -Iinclude -Isrc/core -Isrc/ui
+EE_INCS := -Iinclude -Isrc/core -Isrc/ui -Isrc/camera -Isrc/player -Isrc/world
 EE_LIBS = -lpad -ldraw -lgraph -ldma -lpacket -lkernel -lm
 EE_CFLAGS += -O2 -G0 -Wall -Wextra
 

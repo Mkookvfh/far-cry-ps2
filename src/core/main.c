@@ -1,8 +1,8 @@
 /*
  * BLOOD ISLAND - PlayStation 2 native entry point.
  *
- * Milestone 1: prove the toolchain, GS output, DMA path, DualShock 2 polling
- * and the frame loop on real PS2SDK libraries.
+ * Milestone 2: FPS foundation - camera, player movement, terrain height,
+ * real z-buffer and an updated HUD.
  */
 #include <stdio.h>
 
@@ -12,18 +12,20 @@
 #include "bi_input.h"
 #include "bi_time.h"
 #include "bi_ui.h"
+#include "bi_player.h"
 
 int main(void)
 {
     static BiGfx gfx;
     BiInput input;
+    BiPlayer player;
     BiUiStats stats;
     u32 boot_ticks;
     u32 fps_window_start;
     unsigned int fps_frames = 0;
     int gfx_error;
 
-    printf("\n%s %s - MILESTONE 1: %s\n", BI_TITLE, BI_VERSION, BI_MILESTONE_NAME);
+    printf("\n%s %s - MILESTONE 2: %s\n", BI_TITLE, BI_VERSION, BI_MILESTONE_NAME);
     printf("Build " __DATE__ " " __TIME__ "\n");
 
     if (bi_boot_init() != 0) {
@@ -39,14 +41,21 @@ int main(void)
         return 1;
     }
 
-    printf("gfx: %dx%d GS_PSM_32, packet %d qwords\n",
+    printf("gfx: %dx%d GS_PSM_32, z-buffer enabled, packet %d qwords\n",
            BI_SCREEN_WIDTH, BI_SCREEN_HEIGHT, BI_GFX_PACKET_QWORDS);
+
+    bi_player_init(&player, 320.0f, 224.0f);
 
     stats.fps = 0.0f;
     stats.uptime_seconds = 0.0f;
     stats.frames = 0;
     stats.gfx_ok = 1;
     stats.dma_ok = 1;
+    stats.player_x = player.x;
+    stats.player_z = player.z;
+    stats.stamina = player.stamina;
+    stats.crouching = player.crouching;
+    stats.on_ground = player.on_ground;
 
     boot_ticks = bi_time_ticks();
     fps_window_start = boot_ticks;
@@ -55,6 +64,13 @@ int main(void)
         u32 now;
 
         bi_input_poll(&input);
+        bi_player_update(&player, &input);
+
+        stats.player_x = player.x;
+        stats.player_z = player.z;
+        stats.stamina = player.stamina;
+        stats.crouching = player.crouching;
+        stats.on_ground = player.on_ground;
 
         bi_gfx_frame_begin(&gfx, 8, 11, 16);
         bi_ui_draw_foundation(&gfx, &input, &bi_boot_status, &stats);

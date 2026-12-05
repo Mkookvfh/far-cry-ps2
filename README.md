@@ -8,9 +8,9 @@
 
 ---
 
-## 1. สถานะปัจจุบัน — MILESTONE 1: PS2 FOUNDATION
+## 1. สถานะปัจจุบัน — MILESTONE 2: FPS FOUNDATION
 
-ทำเสร็จเฉพาะ Milestone 1 ตามแผนพัฒนา (ยังไม่เริ่ม Milestone 2)
+ทำเสร็จเฉพาะ Milestone 2 ตามแผนพัฒนา (ยังไม่เริ่ม Milestone 3)
 
 | รายการ | สถานะ |
 | --- | --- |
@@ -27,7 +27,7 @@
 
 สิ่งที่ ELF รุ่นนี้ทำเมื่อรัน: บูตระบบ, โหลดไดรเวอร์แพด (`XSIO2MAN`/`XPIO2MAN` fallback),
 ตั้งค่า GS 640x448 PSM32, เปิด DMA ช่อง GIF, วาดหน้าจอ Foundation
-(หัวเรื่อง, SYSTEM CHECK, MILESTONE 1 TASKS, CONTROLLER, FRAME/FPS)
+(หัวเรื่อง, SYSTEM CHECK, MILESTONE 2 TASKS, CONTROLLER, FRAME/FPS)
 และวนลูปพร้อม VSync ทุกเฟรม
 
 ---
