@@ -66,8 +66,7 @@ static void bullet_enemy_collisions(BiBulletSystem *bs, BiEnemySystem *es)
                 float dx = b->x - e->x;
                 float dy = b->y - e->y;
                 float dz = b->z - e->z;
-                float dist = sqrtf(dx * dx + dy * dy + dz * dz);
-                if (dist < 8.0f) {
+                if ((dx * dx + dy * dy + dz * dz) < 64.0f) {
                     bi_enemy_damage(es, j, 25.0f);
                     b->active = 0;
                     break;
@@ -88,8 +87,8 @@ static void enemy_damage_player(BiPlayer *player, BiEnemySystem *es)
         {
             float dx = player->x - e->x;
             float dz = player->z - e->z;
-            float dist = sqrtf(dx * dx + dz * dz);
-            if (dist < e->attack_radius && player->health > 0.0f) {
+            if ((dx * dx + dz * dz) < (e->attack_radius * e->attack_radius) &&
+                player->health > 0.0f) {
                 player->health -= 0.15f;
                 if (player->health < 0.0f) {
                     player->health = 0.0f;

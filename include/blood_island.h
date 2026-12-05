@@ -7,8 +7,8 @@
 
 #define BI_TITLE "BLOOD ISLAND"
 #define BI_VERSION "0.1.0"
-#define BI_MILESTONE 7
-#define BI_MILESTONE_NAME "ANIMATION"
+#define BI_MILESTONE 8
+#define BI_MILESTONE_NAME "OPTIMIZATION"
 #define BI_MILESTONES_TOTAL 9
 
 /* NTSC framebuffer used by the whole game. */

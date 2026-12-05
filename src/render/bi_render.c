@@ -196,6 +196,7 @@ void bi_render_terrain(BiGfx *gfx, const BiPlayer *player)
     for (i = 0; i < render_triangle_count; i++) {
         BiRenderTriangle *t = &render_triangles[i];
         int valid = 1;
+        int on_screen = 0;
         float sum = 0.0f;
 
         for (j = 0; j < 3; j++) {
@@ -213,6 +214,11 @@ void bi_render_terrain(BiGfx *gfx, const BiPlayer *player)
 
             t->sx[j] = (int)(320.0f + cx * 270.0f / cz);
             t->sy[j] = (int)(224.0f - cy * 270.0f / cz);
+
+            if (t->sx[j] >= -32 && t->sx[j] <= BI_SCREEN_WIDTH + 32 &&
+                t->sy[j] >= -32 && t->sy[j] <= BI_SCREEN_HEIGHT + 32) {
+                on_screen = 1;
+            }
 
             normalized_depth = cz / 600.0f;
             if (normalized_depth < 0.0f) {
@@ -241,6 +247,9 @@ void bi_render_terrain(BiGfx *gfx, const BiPlayer *player)
             sum += cz;
         }
 
+        if (valid && !on_screen) {
+            valid = 0;
+        }
         if (valid) {
             t->depth = sum / 3.0f;
         } else {

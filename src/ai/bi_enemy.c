@@ -60,8 +60,8 @@ static int enemy_can_see(const BiEnemy *e, float px, float pz)
 {
     float dx = px - e->x;
     float dz = pz - e->z;
-    float dist = sqrtf(dx * dx + dz * dz);
-    return dist <= e->detect_radius;
+    float r = e->detect_radius;
+    return (dx * dx + dz * dz) <= (r * r);
 }
 
 void bi_enemy_update(BiEnemySystem *es, float dt, float player_x, float player_y,
@@ -79,7 +79,8 @@ void bi_enemy_update(BiEnemySystem *es, float dt, float player_x, float player_y
         dist = sqrtf(dx * dx + dz * dz);
 
         /* hearing: noise from sprinting handled by caller? Use proximity */
-        if (dist <= e->hearing_radius && e->state == BI_ENEMY_STATE_IDLE) {
+        if ((dx * dx + dz * dz) <= (e->hearing_radius * e->hearing_radius) &&
+            e->state == BI_ENEMY_STATE_IDLE) {
             e->state = BI_ENEMY_STATE_ALERT;
             e->alert_timer = BI_ENEMY_ALERT_TIME;
             e->last_player_x = player_x;
